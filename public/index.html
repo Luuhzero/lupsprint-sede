@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LupsPrint 3D - Sede Virtual</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, sans-serif; }
+    body { background: #0f172a; color: #f8fafc; display: flex; flex-direction: column; height: 100vh; overflow: hidden; }
+    header {
+      background: #1e293b; padding: 10px 20px; border-bottom: 2px solid #334155;
+      display: flex; justify-content: space-between; align-items: center;
+    }
+    header h1 { font-size: 1.1rem; letter-spacing: 1px; color: #38bdf8; }
+    .badge { background: #065f46; color: #34d399; padding: 4px 10px; border-radius: 12px; font-size: 0.75rem; font-weight: bold; }
+    .main { display: flex; flex: 1; position: relative; overflow: hidden; }
+    #canvas-container { flex: 1; display: flex; justify-content: center; align-items: center; background: #0b1120; position: relative; }
+    canvas { background: #1e293b; border: 3px solid #334155; border-radius: 8px; box-shadow: 0 10px 30px rgba(0,0,0,0.6); cursor: pointer; max-width: 100%; max-height: 100%; }
+    
+    /* Painel Lateral de Logs & Detalhes */
+    .sidebar { width: 320px; background: #1e293b; border-left: 2px solid #334155; display: flex; flex-direction: column; padding: 14px; gap: 14px; }
+    .card { background: #0f172a; border: 1px solid #334155; border-radius: 8px; padding: 12px; }
+    .card h2 { font-size: 0.85rem; color: #94a3b8; text-transform: uppercase; margin-bottom: 8px; border-bottom: 1px solid #1e293b; padding-bottom: 4px; }
+    .log-list { max-height: 220px; overflow-y: auto; font-size: 0.8rem; display: flex; flex-direction: column; gap: 6px; }
+    .log-item { color: #cbd5e1; line-height: 1.3; }
+    .log-item span { color: #38bdf8; font-weight: bold; }
+    
+    /* Ficha do Agente Clicado */
+    #ficha-agente { display: none; border-color: #38bdf8; }
+    #ficha-agente.ativa { display: block; }
+    .status-pill { display: inline-block; padding: 2px 8px; border-radius: 10px; font-size: 0.72rem; font-weight: bold; margin: 4px 0; }
+    .st-idle { background: #334155; color: #cbd5e1; }
+    .st-trabalhando { background: #065f46; color: #34d399; }
+    .st-aguardando { background: #92400e; color: #fbbf24; }
+
+    /* Barra Inferior de Comando */
+    footer {
+      background: #1e293b; border-top: 2px solid #334155; padding: 10px 20px;
+      display: flex; gap: 10px; align-items: center;
+    }
+    select, input, button {
+      background: #0f172a; color: #f8fafc; border: 1px solid #475569;
+      padding: 9px 12px; border-radius: 6px; font-size: 0.9rem;
+    }
+    input { flex: 1; }
+    button { background: #0284c7; border-color: #0369a1; font-weight: bold; cursor: pointer; }
+    button:hover { background: #0369a1; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>🏭 LUPSPRINT 3D — SEDE OPERACIONAL</h1>
+    <div class="badge">● CONECTADO AO N8N</div>
+  </header>
+
+  <div class="main">
+    <div id="canvas-container">
+      <canvas id="sede" width="820" height="540"></canvas>
+    </div>
+
+    <aside class="sidebar">
+      <!-- Ficha ao clicar no bonequinho -->
+      <div id="ficha-agente" class="card">
+        <h2 id="f-nome">Agente</h2>
+        <div id="f-cargo" style="font-size: 0.8rem; color: #94a3b8;">Cargo</div>
+        <div id="f-status" class="status-pill st-idle">Livre</div>
+        <p style="font-size: 0.82rem; margin-top: 8px;"><strong>Fazendo agora:</strong><br><span id="f-tarefa">-</span></p>
+        <p style="font-size: 0.82rem; margin-top: 8px;"><strong>Última entrega:</strong><br><span id="f-entrega">-</span></p>
+        <div style="margin-top: 8px; font-size: 0.78rem; color: #94a3b8;">
+          <strong>Histórico recente:</strong>
+          <ul id="f-hist" style="margin-left: 16px; margin-top: 4px;"></ul>
+        </div>
+      </div>
+
+      <div class="card" style="flex: 1;">
+        <h2>📡 Atividades ao Vivo</h2>
+        <div id="logs" class="log-list"></div>
+      </div>
+
+      <div class="card" style="font-size: 0.78rem; color: #94a3b8;">
+        💡 <strong>Dica:</strong> Clique em qualquer bonequinho no escritório para inspecionar o trabalho dele.
+      </div>
+    </aside>
+  </div>
+
+  <footer>
+    <select id="destinatario">
+      <option value="todos">📢 Todos (Equipe)</option>
+      <option value="maine">👔 Maine (COO)</option>
+      <option value="nami">📋 Nami (Gestão)</option>
+      <option value="leo">✍️ Leo (Copywriter)</option>
+    </select>
+    <input id="cmd-input" type="text" placeholder="Dê uma ordem para a equipe (ex: Maine, pede pro Leo criar um roteiro de 20s)..." />
+    <button onclick="enviarComando()">Enviar Ordem</button>
+  </footer>
+
+  <script>
+    const canvas = document.getElementById('sede');
+    const ctx = canvas.getContext('2d');
+
+    // Pontos de interesse da sede (onde eles andam quando estão livres!)
+    const pontosIdle = [
+      { x: 680, y: 120, nome: 'Copa / Café' },
+      { x: 650, y: 360, nome: 'Impressoras 3D' },
+      { x: 560, y: 130, nome: 'Lounge' }
+    ];
+
+    let agentesVisuais = {};
+    let agenteSelecionado = null;
+    let frame = 0;
+
+    // Sincroniza estado com o backend a cada 2 segundos
+    async function sincronizar() {
+      try {
+        const res = await fetch('/api/estado');
+        const data = await res.json();
+
+        Object.values(data.agentes).forEach((ag, idx) => {
+          if (!agentesVisuais[ag.id]) {
+            agentesVisuais[ag.id] = {
+              ...ag,
+              x: ag.mesa.x,
+              y: ag.mesa.y,
+              alvoX: ag.mesa.x,
+              alvoY: ag.mesa.y,
+              trocaIdleTimer: idx * 120
+            };
+          } else {
+            Object.assign(agentesVisuais[ag.id], ag);
+          }
+        });
+
+        // Atualiza logs
+        const logsEl = document.getElementById('logs');
+        logsEl.innerHTML = data.logs.map(l => `<div class="log-item"><span>[${l.hora}]</span> ${l.texto}</div>`).join('');
+
+        // Atualiza ficha se algum bonequinho estiver selecionado
+        if (agenteSelecionado && agentesVisuais[agenteSelecionado]) {
+          mostrarFicha(agentesVisuais[agenteSelecionado]);
+        }
+      } catch (e) {}
+    }
+
+    // Desenha a planta baixa do escritório LupsPrint 3D
+    function desenharPlanta() {
+      // Piso
+      ctx.fillStyle = '#1e293b';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      // Grade sutil
+      ctx.strokeStyle = '#263349';
+      for (let x = 0; x < canvas.width; x += 40) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, canvas.height); ctx.stroke(); }
+      for (let y = 0; y < canvas.height; y += 40) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(canvas.width, y); ctx.stroke(); }
+
+      // Salas e Áreas
+      desenharSala(30, 30, 270, 220, 'SALA MAINE (COO)', '#172554');
+      desenharSala(320, 30, 240, 220, 'PAINEL NAMI (GESTÃO)', '#31102f');
+      desenharSala(30, 280, 270, 220, 'ESTAÇÃO LEO (COPY)', '#064e3b');
+      desenharSala(580, 30, 210, 190, '☕ COPA & LOUNGE', '#292524');
+      desenharSala(530, 250, 260, 250, '🖨️ PRODUÇÃO 3D', '#1e1b4b');
+
+      // Impressoras 3D animadas na sala de produção
+      for (let i = 0; i < 3; i++) {
+        const px = 560 + i * 75;
+        const py = 330;
+        ctx.fillStyle = '#334155';
+        ctx.fillRect(px, py, 50, 55);
+        ctx.strokeStyle = '#64748b';
+        ctx.strokeRect(px, py, 50, 55);
+        // Cabeçote imprimindo (se mexe!)
+        const offset = Math.sin(frame * 0.1 + i) * 12;
+        ctx.fillStyle = '#38bdf8';
+        ctx.fillRect(px + 20 + offset, py + 15, 10, 8);
+        // Peça laranja na mesa
+        ctx.fillStyle = '#f97316';
+        ctx.fillRect(px + 18, py + 38, 14, 10);
+      }
+
+      // Bancada de café
+      ctx.fillStyle = '#78350f';
+      ctx.fillRect(610, 80, 90, 35);
+      ctx.fillStyle = '#ef4444';
+      ctx.fillRect(625, 85, 16, 20); // Cafeteira
+    }
+
+    function desenharSala(x, y, w, h, titulo, corFundo) {
+      ctx.fillStyle = corFundo;
+      ctx.fillRect(x, y, w, h);
+      ctx.strokeStyle = '#475569';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(x, y, w, h);
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = 'bold 11px sans-serif';
+      ctx.fillText(titulo, x + 10, y + 18);
+
+      // Desenha mesa de trabalho se não for copa/produção
+      if (!titulo.includes('COPA') && !titulo.includes('PRODUÇÃO')) {
+        ctx.fillStyle = '#713f12';
+        ctx.fillRect(x + 95, y + 105, 80, 40);
+        // Monitor
+        ctx.fillStyle = '#0f172a';
+        ctx.fillRect(x + 120, y + 112, 30, 16);
+      }
+    }
+
+    // Atualiza movimento e desenha cada bonequinho
+    function atualizarEDesenharAgentes() {
+      Object.values(agentesVisuais).forEach((ag, index) => {
+        if (ag.status === 'trabalhando' || ag.status === 'aguardando') {
+          ag.alvoX = ag.mesa.x;
+          ag.alvoY = ag.mesa.y;
+        } else {
+          // Modo Idle: passeia pela copa, lounge ou impressoras 3D
+          ag.trocaIdleTimer++;
+          if (ag.trocaIdleTimer > 300) {
+            ag.trocaIdleTimer = 0;
+            const destino = pontosIdle[(index + Math.floor(Math.random() * pontosIdle.length)) % pontosIdle.length];
+            ag.alvoX = destino.x + (index * 22);
+            ag.alvoY = destino.y;
+          }
+        }
+
+        // Movimento suave (caminhada)
+        const dx = ag.alvoX - ag.x;
+        const dy = ag.alvoY - ag.y;
+        const dist = Math.hypot(dx, dy);
+        let andando = false;
+        if (dist > 2) {
+          ag.x += (dx / dist) * 1.6;
+          ag.y += (dy / dist) * 1.6;
+          andando = true;
+        }
+
+        const pulo = andando ? Math.abs(Math.sin(frame * 0.25)) * 4 : (ag.status === 'trabalhando' ? Math.sin(frame * 0.3) * 1.5 : 0);
+
+        // Sombra
+        ctx.fillStyle = 'rgba(0,0,0,0.4)';
+        ctx.beginPath();
+        ctx.ellipse(ag.x, ag.y + 18, 12, 5, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Corpo (Pixel style)
+        ctx.fillStyle = ag.cor;
+        ctx.fillRect(ag.x - 10, ag.y - 6 - pulo, 20, 22);
+
+        // Cabeça
+        ctx.fillStyle = '#fde68a';
+        ctx.fillRect(ag.x - 9, ag.y - 22 - pulo, 18, 16);
+
+        // Cabelo
+        ctx.fillStyle = ag.cabelo;
+        ctx.fillRect(ag.x - 9, ag.y - 25 - pulo, 18, 6);
+
+        // Destaque se selecionado
+        if (agenteSelecionado === ag.id) {
+          ctx.strokeStyle = '#38bdf8';
+          ctx.lineWidth = 2;
+          ctx.strokeRect(ag.x - 15, ag.y - 30, 30, 52);
+        }
+
+        // Crachá / Nome
+        ctx.fillStyle = '#f8fafc';
+        ctx.font = 'bold 11px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(ag.nome, ag.x, ag.y + 32);
+
+        // Balão de Status acima da cabeça
+        if (ag.status === 'trabalhando') {
+          desenharBalao(ag.x, ag.y - 36 - pulo, '⚡ Trabalhando...', '#065f46', '#34d399');
+        } else if (ag.status === 'aguardando') {
+          desenharBalao(ag.x, ag.y - 36 - pulo, '❗ Precisa de você', '#92400e', '#fbbf24');
+        }
+        ctx.textAlign = 'left';
+      });
+    }
+
+    function desenharBalao(x, y, texto, bg, fg) {
+      ctx.font = 'bold 10px sans-serif';
+      const w = ctx.measureText(texto).width + 14;
+      ctx.fillStyle = bg;
+      ctx.fillRect(x - w / 2, y - 14, w, 18);
+      ctx.strokeStyle = fg;
+      ctx.strokeRect(x - w / 2, y - 14, w, 18);
+      ctx.fillStyle = fg;
+      ctx.fillText(texto, x, y - 2);
+    }
+
+    // Clique no bonequinho abre a ficha dele
+    canvas.addEventListener('click', (e) => {
+      const rect = canvas.getBoundingClientRect();
+      const scaleX = canvas.width / rect.width;
+      const scaleY = canvas.height / rect.height;
+      const clickX = (e.clientX - rect.left) * scaleX;
+      const clickY = (e.clientY - rect.top) * scaleY;
+
+      let achou = null;
+      Object.values(agentesVisuais).forEach(ag => {
+        if (Math.hypot(clickX - ag.x, clickY - ag.y) < 30) achou = ag;
+      });
+
+      if (achou) {
+        agenteSelecionado = achou.id;
+        mostrarFicha(achou);
+      }
+    });
+
+    function mostrarFicha(ag) {
+      const box = document.getElementById('ficha-agente');
+      box.classList.add('ativa');
+      document.getElementById('f-nome').innerText = `${ag.nome} — Detalhes`;
+      document.getElementById('f-cargo').innerText = ag.cargo;
+      const st = document.getElementById('f-status');
+      st.innerText = ag.status.toUpperCase();
+      st.className = 'status-pill st-' + ag.status;
+      document.getElementById('f-tarefa').innerText = ag.tarefaAtual;
+      document.getElementById('f-entrega').innerText = ag.ultimaEntrega;
+      document.getElementById('f-hist').innerHTML = ag.historico.map(h => `<li>${h}</li>`).join('');
+    }
+
+    async function enviarComando() {
+      const input = document.getElementById('cmd-input');
+      const dest = document.getElementById('destinatario').value;
+      const texto = input.value.trim();
+      if (!texto) return;
+      input.value = '';
+
+      await fetch('/api/comando', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ destinatario: dest, texto })
+      });
+      sincronizar();
+    }
+
+    document.getElementById('cmd-input').addEventListener('keypress', (e) => {
+      if (e.key === 'Enter') enviarComando();
+    });
+
+    function loop() {
+      frame++;
+      desenharPlanta();
+      atualizarEDesenharAgentes();
+      requestAnimationFrame(loop);
+    }
+
+    sincronizar();
+    setInterval(sincronizar, 2000);
+    loop();
+  </script>
+</body>
+</html>

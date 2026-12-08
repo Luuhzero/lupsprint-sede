@@ -1,0 +1,13 @@
+{
+  "name": "lupsprint-sede",
+  "version": "1.0.0",
+  "description": "Sede Virtual LupsPrint 3D conectada ao n8n",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "cors": "^2.8.5",
+    "express": "^4.18.2"
+  }
+}

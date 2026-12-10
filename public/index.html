@@ -3,349 +3,494 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>LupsPrint 3D - Sede Virtual</title>
+  <title>LupsPrint 3D — Sede Operacional</title>
   <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, sans-serif; }
-    body { background: #0f172a; color: #f8fafc; display: flex; flex-direction: column; height: 100vh; overflow: hidden; }
-    header {
-      background: #1e293b; padding: 10px 20px; border-bottom: 2px solid #334155;
-      display: flex; justify-content: space-between; align-items: center;
-    }
-    header h1 { font-size: 1.1rem; letter-spacing: 1px; color: #38bdf8; }
-    .badge { background: #065f46; color: #34d399; padding: 4px 10px; border-radius: 12px; font-size: 0.75rem; font-weight: bold; }
-    .main { display: flex; flex: 1; position: relative; overflow: hidden; }
-    #canvas-container { flex: 1; display: flex; justify-content: center; align-items: center; background: #0b1120; position: relative; }
-    canvas { background: #1e293b; border: 3px solid #334155; border-radius: 8px; box-shadow: 0 10px 30px rgba(0,0,0,0.6); cursor: pointer; max-width: 100%; max-height: 100%; }
-    
-    /* Painel Lateral de Logs & Detalhes */
-    .sidebar { width: 320px; background: #1e293b; border-left: 2px solid #334155; display: flex; flex-direction: column; padding: 14px; gap: 14px; }
-    .card { background: #0f172a; border: 1px solid #334155; border-radius: 8px; padding: 12px; }
-    .card h2 { font-size: 0.85rem; color: #94a3b8; text-transform: uppercase; margin-bottom: 8px; border-bottom: 1px solid #1e293b; padding-bottom: 4px; }
-    .log-list { max-height: 220px; overflow-y: auto; font-size: 0.8rem; display: flex; flex-direction: column; gap: 6px; }
-    .log-item { color: #cbd5e1; line-height: 1.3; }
-    .log-item span { color: #38bdf8; font-weight: bold; }
-    
-    /* Ficha do Agente Clicado */
-    #ficha-agente { display: none; border-color: #38bdf8; }
-    #ficha-agente.ativa { display: block; }
-    .status-pill { display: inline-block; padding: 2px 8px; border-radius: 10px; font-size: 0.72rem; font-weight: bold; margin: 4px 0; }
-    .st-idle { background: #334155; color: #cbd5e1; }
-    .st-trabalhando { background: #065f46; color: #34d399; }
-    .st-aguardando { background: #92400e; color: #fbbf24; }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, sans-serif; }
+    body { background: #0b1120; color: #e2e8f0; height: 100vh; display: flex; flex-direction: column; overflow: hidden; }
 
-    /* Barra Inferior de Comando */
+    /* TOPO */
+    header {
+      height: 54px; background: #0f172a; border-bottom: 1px solid #1e293b;
+      padding: 0 20px; display: flex; align-items: center; justify-content: space-between;
+    }
+    .brand { font-weight: 800; letter-spacing: 1px; color: #38bdf8; font-size: 16px; display: flex; align-items: center; gap: 10px; }
+    .top-actions { display: flex; align-items: center; gap: 12px; }
+    .btn-dossie {
+      background: linear-gradient(135deg, #f59e0b, #d97706); color: #0f172a; border: none;
+      padding: 7px 14px; border-radius: 8px; font-weight: 700; font-size: 13px; cursor: pointer;
+      display: flex; align-items: center; gap: 8px; transition: transform 0.15s, box-shadow 0.15s;
+    }
+    .btn-dossie:hover { transform: translateY(-1px); box-shadow: 0 4px 14px rgba(245, 158, 11, 0.35); }
+    .badge {
+      background: #0f172a; color: #fbbf24; padding: 2px 7px; border-radius: 999px; font-size: 11px; font-weight: 800;
+    }
+    .status-pill {
+      background: #064e3b; color: #34d399; border: 1px solid #059669;
+      padding: 5px 12px; border-radius: 999px; font-size: 12px; font-weight: 700;
+    }
+
+    /* CORPO PRINCIPAL */
+    main { flex: 1; display: flex; overflow: hidden; }
+    .canvas-area { flex: 1; display: flex; align-items: center; justify-content: center; background: #090e1a; position: relative; }
+    canvas { background: #111827; border: 1px solid #1e293b; border-radius: 12px; box-shadow: 0 12px 35px rgba(0,0,0,0.55); cursor: pointer; }
+
+    /* SIDEBAR DIREITA */
+    aside {
+      width: 340px; background: #0f172a; border-left: 1px solid #1e293b;
+      display: flex; flex-direction: column; padding: 14px; gap: 12px;
+    }
+    .card {
+      background: #131c31; border: 1px solid #1e293b; border-radius: 10px; padding: 12px;
+    }
+    .card h3 { font-size: 12px; text-transform: uppercase; letter-spacing: 0.8px; color: #94a3b8; margin-bottom: 8px; }
+    .feed-card { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+    .feed-list { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; padding-right: 4px; }
+    .log-item {
+      font-size: 12.5px; line-height: 1.4; color: #cbd5e1; background: #0b1222;
+      padding: 7px 9px; border-radius: 6px; border-left: 3px solid #334155;
+    }
+    .log-item.clickable { border-left-color: #f59e0b; cursor: pointer; }
+    .log-item.clickable:hover { background: #172036; }
+    .log-time { color: #38bdf8; font-weight: 700; }
+
+    /* BARRA DE COMANDO INFERIOR */
     footer {
-      background: #1e293b; border-top: 2px solid #334155; padding: 10px 20px;
-      display: flex; gap: 10px; align-items: center;
+      height: 62px; background: #0f172a; border-top: 1px solid #1e293b;
+      padding: 10px 18px; display: flex; gap: 10px; align-items: center;
     }
-    select, input, button {
-      background: #0f172a; color: #f8fafc; border: 1px solid #475569;
-      padding: 9px 12px; border-radius: 6px; font-size: 0.9rem;
+    select, input[type="text"] {
+      background: #1e293b; border: 1px solid #334155; color: #f8fafc;
+      padding: 10px 12px; border-radius: 8px; font-size: 13.5px; outline: none;
     }
-    input { flex: 1; }
-    button { background: #0284c7; border-color: #0369a1; font-weight: bold; cursor: pointer; }
-    button:hover { background: #0369a1; }
+    select { width: 190px; font-weight: 600; }
+    input[type="text"] { flex: 1; }
+    input[type="text"]:focus { border-color: #38bdf8; }
+    .btn-send {
+      background: #0284c7; color: #fff; border: none; padding: 10px 20px;
+      border-radius: 8px; font-weight: 700; cursor: pointer; font-size: 13.5px;
+    }
+    .btn-send:hover { background: #0369a1; }
+
+    /* MODAL CENTRAL DE ENTREGAS */
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(2, 6, 23, 0.82); backdrop-filter: blur(4px);
+      display: none; align-items: center; justify-content: center; z-index: 50; padding: 24px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      width: 100%; max-width: 900px; max-height: 86vh; background: #0f172a;
+      border: 1px solid #334155; border-radius: 14px; display: flex; flex-direction: column;
+      box-shadow: 0 24px 60px rgba(0,0,0,0.75); overflow: hidden;
+    }
+    .modal-header {
+      padding: 16px 20px; background: #131c31; border-bottom: 1px solid #1e293b;
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    .modal-header h2 { font-size: 16px; color: #f8fafc; display: flex; align-items: center; gap: 8px; }
+    .btn-close {
+      background: #1e293b; color: #94a3b8; border: none; width: 32px; height: 32px;
+      border-radius: 8px; font-size: 16px; cursor: pointer;
+    }
+    .btn-close:hover { color: #fff; background: #334155; }
+    .filter-bar {
+      padding: 10px 20px; background: #0b1120; border-bottom: 1px solid #1e293b;
+      display: flex; gap: 8px; flex-wrap: wrap;
+    }
+    .filter-btn {
+      background: #1e293b; color: #cbd5e1; border: 1px solid #334155;
+      padding: 5px 12px; border-radius: 999px; font-size: 12px; font-weight: 600; cursor: pointer;
+    }
+    .filter-btn.active { background: #38bdf8; color: #0f172a; border-color: #38bdf8; }
+    .modal-body { flex: 1; overflow-y: auto; padding: 18px 20px; display: flex; flex-direction: column; gap: 14px; }
+
+    /* CARTÃO DOSSIÊ */
+    .doc-card {
+      background: #131c31; border: 1px solid #1e293b; border-left: 4px solid #38bdf8;
+      border-radius: 10px; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px;
+    }
+    .doc-card.maine { border-left-color: #38bdf8; }
+    .doc-card.nami { border-left-color: #fb923c; }
+    .doc-card.leo { border-left-color: #34d399; }
+    .doc-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; flex-wrap: wrap; }
+    .doc-meta { display: flex; flex-direction: column; gap: 3px; }
+    .doc-title { font-weight: 700; font-size: 14.5px; color: #f8fafc; }
+    .doc-sub { font-size: 12px; color: #94a3b8; }
+    .doc-actions { display: flex; gap: 8px; }
+    .btn-act {
+      background: #1e293b; color: #e2e8f0; border: 1px solid #334155;
+      padding: 6px 11px; border-radius: 7px; font-size: 12px; font-weight: 600; cursor: pointer;
+    }
+    .btn-act:hover { background: #334155; }
+    .btn-act.copied { background: #065f46; border-color: #10b981; color: #ecfdf5; }
+    .doc-content {
+      background: #090e1a; border: 1px solid #1e293b; border-radius: 8px; padding: 12px;
+      font-size: 13.5px; line-height: 1.55; color: #e2e8f0; white-space: pre-wrap; user-select: text;
+    }
+    .doc-img {
+      max-width: 280px; border-radius: 8px; border: 1px solid #334155; cursor: zoom-in;
+    }
   </style>
 </head>
 <body>
+
   <header>
-    <h1>🏭 LUPSPRINT 3D — SEDE OPERACIONAL</h1>
-    <div class="badge">● CONECTADO AO N8N</div>
+    <div class="brand">🏭 LUPSPRINT 3D — SEDE OPERACIONAL</div>
+    <div class="top-actions">
+      <button class="btn-dossie" onclick="abrirCentralEntregas()">
+        📂 Central de Entregas
+        <span class="badge" id="badge-entregas">0</span>
+      </button>
+      <div class="status-pill">● CONECTADO AO N8N</div>
+    </div>
   </header>
 
-  <div class="main">
-    <div id="canvas-container">
-      <canvas id="sede" width="820" height="540"></canvas>
+  <main>
+    <div class="canvas-area">
+      <canvas id="officeCanvas" width="760" height="500"></canvas>
     </div>
 
-    <aside class="sidebar">
-      <!-- Ficha ao clicar no bonequinho -->
-      <div id="ficha-agente" class="card">
-        <h2 id="f-nome">Agente</h2>
-        <div id="f-cargo" style="font-size: 0.8rem; color: #94a3b8;">Cargo</div>
-        <div id="f-status" class="status-pill st-idle">Livre</div>
-        <p style="font-size: 0.82rem; margin-top: 8px;"><strong>Fazendo agora:</strong><br><span id="f-tarefa">-</span></p>
-        <p style="font-size: 0.82rem; margin-top: 8px;"><strong>Última entrega:</strong><br><span id="f-entrega">-</span></p>
-        <div style="margin-top: 8px; font-size: 0.78rem; color: #94a3b8;">
-          <strong>Histórico recente:</strong>
-          <ul id="f-hist" style="margin-left: 16px; margin-top: 4px;"></ul>
-        </div>
+    <aside>
+      <div class="card" id="detalhes-agente">
+        <h3>Inspetor de Equipe</h3>
+        <p style="font-size: 13px; color: #94a3b8;">Clique em qualquer agente no escritório para ver o status atual ou abra a <b>Central de Entregas</b> no topo.</p>
       </div>
 
-      <div class="card" style="flex: 1;">
-        <h2>📡 Atividades ao Vivo</h2>
-        <div id="logs" class="log-list"></div>
-      </div>
-
-      <div class="card" style="font-size: 0.78rem; color: #94a3b8;">
-        💡 <strong>Dica:</strong> Clique em qualquer bonequinho no escritório para inspecionar o trabalho dele.
+      <div class="card feed-card">
+        <h3>📡 Radar ao Vivo</h3>
+        <div class="feed-list" id="feed-list"></div>
       </div>
     </aside>
-  </div>
+  </main>
 
   <footer>
     <select id="destinatario">
       <option value="todos">📢 Todos (Equipe)</option>
-      <option value="maine">👔 Maine (COO)</option>
+      <option value="maine">🤵‍♂️ Maine (COO)</option>
       <option value="nami">📋 Nami (Gestão)</option>
-      <option value="leo">✍️ Leo (Copywriter)</option>
+      <option value="leo">✍️ Leo (Copy)</option>
     </select>
-    <input id="cmd-input" type="text" placeholder="Dê uma ordem para a equipe (ex: Maine, pede pro Leo criar um roteiro de 20s)..." />
-    <button onclick="enviarComando()">Enviar Ordem</button>
+    <input type="text" id="mensagem" placeholder="Dê uma ordem para a equipe (ex: Leo, crie 3 legendas para suporte de fone 3D)..." onkeydown="if(event.key==='Enter') enviarOrdem()" />
+    <button class="btn-send" onclick="enviarOrdem()">Enviar Ordem</button>
   </footer>
 
+  <!-- MODAL CENTRAL DE ENTREGAS -->
+  <div class="modal-backdrop" id="modal-entregas" onclick="if(event.target===this) fecharCentralEntregas()">
+    <div class="modal">
+      <div class="modal-header">
+        <h2>📂 Central de Documentação & Entregas — LupsPrint 3D</h2>
+        <button class="btn-close" onclick="fecharCentralEntregas()">✕</button>
+      </div>
+      <div class="filter-bar">
+        <button class="filter-btn active" onclick="filtrarEntregas('todos', this)">Todas</button>
+        <button class="filter-btn" onclick="filtrarEntregas('maine', this)">🤵‍♂️ Maine (COO)</button>
+        <button class="filter-btn" onclick="filtrarEntregas('nami', this)">📋 Nami (Gestão)</button>
+        <button class="filter-btn" onclick="filtrarEntregas('leo', this)">✍️ Leo (Copy)</button>
+      </div>
+      <div class="modal-body" id="lista-entregas"></div>
+    </div>
+  </div>
+
   <script>
-    const canvas = document.getElementById('sede');
+    const canvas = document.getElementById('officeCanvas');
     const ctx = canvas.getContext('2d');
 
-    // Pontos de interesse da sede (onde eles andam quando estão livres!)
-    const pontosIdle = [
-      { x: 680, y: 120, nome: 'Copa / Café' },
-      { x: 650, y: 360, nome: 'Impressoras 3D' },
-      { x: 560, y: 130, nome: 'Lounge' }
+    let estado = { agentes: {}, logs: [], naoLidas: 0 };
+    let agenteSelecionado = null;
+    let listaEntregasCache = [];
+    let filtroAtual = 'todos';
+
+    const salas = [
+      { nome: 'SALA MAINE (COO)', x: 25, y: 25, w: 220, h: 190, cor: '#132238', borda: '#1e3a5f', mesaX: 105, mesaY: 105 },
+      { nome: 'PAINEL NAMI (GESTÃO)', x: 270, y: 25, w: 220, h: 190, cor: '#27172d', borda: '#4a2545', mesaX: 350, mesaY: 105 },
+      { nome: 'COPA & LOUNGE', x: 515, y: 25, w: 220, h: 190, cor: '#24201c', borda: '#443c33', mesaX: 550, mesaY: 75 },
+      { nome: 'ESTAÇÃO LEO (COPY)', x: 25, y: 250, w: 290, h: 215, cor: '#112921', borda: '#1e4d3b', mesaX: 140, mesaY: 345 },
+      { nome: 'PRODUÇÃO 3D', x: 350, y: 250, w: 385, h: 215, cor: '#181832', borda: '#2e2e5c', mesaX: 0, mesaY: 0 }
     ];
 
-    let agentesVisuais = {};
-    let agenteSelecionado = null;
-    let frame = 0;
+    const posicoes = {
+      maine: { x: 600, y: 120, tx: 600, ty: 120, cor: '#38bdf8' },
+      nami:  { x: 645, y: 120, tx: 645, ty: 120, cor: '#fb923c' },
+      leo:   { x: 690, y: 120, tx: 690, ty: 120, cor: '#34d399' }
+    };
 
-    // Sincroniza estado com o backend a cada 2 segundos
-    async function sincronizar() {
-      try {
-        const res = await fetch('/api/estado');
-        const data = await res.json();
+    const destinosTrabalho = {
+      maine: { x: 135, y: 135 },
+      nami:  { x: 380, y: 135 },
+      leo:   { x: 170, y: 375 }
+    };
 
-        Object.values(data.agentes).forEach((ag, idx) => {
-          if (!agentesVisuais[ag.id]) {
-            agentesVisuais[ag.id] = {
-              ...ag,
-              x: ag.mesa.x,
-              y: ag.mesa.y,
-              alvoX: ag.mesa.x,
-              alvoY: ag.mesa.y,
-              trocaIdleTimer: idx * 120
-            };
-          } else {
-            Object.assign(agentesVisuais[ag.id], ag);
-          }
-        });
+    const destinosCopa = {
+      maine: { x: 585, y: 135 },
+      nami:  { x: 635, y: 135 },
+      leo:   { x: 685, y: 135 }
+    };
 
-        // Atualiza logs
-        const logsEl = document.getElementById('logs');
-        logsEl.innerHTML = data.logs.map(l => `<div class="log-item"><span>[${l.hora}]</span> ${l.texto}</div>`).join('');
+    function desenhar() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
 
-        // Atualiza ficha se algum bonequinho estiver selecionado
-        if (agenteSelecionado && agentesVisuais[agenteSelecionado]) {
-          mostrarFicha(agentesVisuais[agenteSelecionado]);
+      // Grade de fundo
+      ctx.strokeStyle = '#162033';
+      ctx.lineWidth = 1;
+      for (let gx = 0; gx < canvas.width; gx += 25) {
+        ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, canvas.height); ctx.stroke();
+      }
+      for (let gy = 0; gy < canvas.height; gy += 25) {
+        ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(canvas.width, gy); ctx.stroke();
+      }
+
+      // Salas e mesas
+      salas.forEach(s => {
+        ctx.fillStyle = s.cor;
+        ctx.strokeStyle = s.borda;
+        ctx.lineWidth = 2;
+        ctx.fillRect(s.x, s.y, s.w, s.h);
+        ctx.strokeRect(s.x, s.y, s.w, s.h);
+
+        ctx.fillStyle = '#94a3b8';
+        ctx.font = 'bold 11px sans-serif';
+        ctx.fillText(s.nome, s.x + 12, s.y + 20);
+
+        if (s.mesaX > 0) {
+          ctx.fillStyle = '#78350f';
+          ctx.fillRect(s.mesaX, s.mesaY, 64, 30);
+          ctx.fillStyle = '#0f172a';
+          ctx.fillRect(s.mesaX + 22, s.mesaY + 6, 20, 14);
         }
-      } catch (e) {}
-    }
+      });
 
-    // Desenha a planta baixa do escritório LupsPrint 3D
-    function desenharPlanta() {
-      // Piso
-      ctx.fillStyle = '#1e293b';
-      ctx.fillRect(0, 0, canvas.width, canvas.height);
-
-      // Grade sutil
-      ctx.strokeStyle = '#263349';
-      for (let x = 0; x < canvas.width; x += 40) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, canvas.height); ctx.stroke(); }
-      for (let y = 0; y < canvas.height; y += 40) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(canvas.width, y); ctx.stroke(); }
-
-      // Salas e Áreas
-      desenharSala(30, 30, 270, 220, 'SALA MAINE (COO)', '#172554');
-      desenharSala(320, 30, 240, 220, 'PAINEL NAMI (GESTÃO)', '#31102f');
-      desenharSala(30, 280, 270, 220, 'ESTAÇÃO LEO (COPY)', '#064e3b');
-      desenharSala(580, 30, 210, 190, '☕ COPA & LOUNGE', '#292524');
-      desenharSala(530, 250, 260, 250, '🖨️ PRODUÇÃO 3D', '#1e1b4b');
-
-      // Impressoras 3D animadas na sala de produção
-      for (let i = 0; i < 3; i++) {
-        const px = 560 + i * 75;
-        const py = 330;
-        ctx.fillStyle = '#334155';
-        ctx.fillRect(px, py, 50, 55);
-        ctx.strokeStyle = '#64748b';
-        ctx.strokeRect(px, py, 50, 55);
-        // Cabeçote imprimindo (se mexe!)
-        const offset = Math.sin(frame * 0.1 + i) * 12;
+      // Impressoras 3D
+      [395, 505, 615].forEach(ix => {
+        ctx.strokeStyle = '#475569';
+        ctx.strokeRect(ix, 315, 68, 72);
         ctx.fillStyle = '#38bdf8';
-        ctx.fillRect(px + 20 + offset, py + 15, 10, 8);
-        // Peça laranja na mesa
+        ctx.fillRect(ix + 16, 335, 12, 12);
         ctx.fillStyle = '#f97316';
-        ctx.fillRect(px + 18, py + 38, 14, 10);
-      }
+        ctx.fillRect(ix + 34, 360, 16, 12);
+      });
 
-      // Bancada de café
-      ctx.fillStyle = '#78350f';
-      ctx.fillRect(610, 80, 90, 35);
-      ctx.fillStyle = '#ef4444';
-      ctx.fillRect(625, 85, 16, 20); // Cafeteira
-    }
+      // Agentes
+      Object.keys(posicoes).forEach(id => {
+        const p = posicoes[id];
+        const ag = estado.agentes[id];
+        if (!ag) return;
 
-    function desenharSala(x, y, w, h, titulo, corFundo) {
-      ctx.fillStyle = corFundo;
-      ctx.fillRect(x, y, w, h);
-      ctx.strokeStyle = '#475569';
-      ctx.lineWidth = 2;
-      ctx.strokeRect(x, y, w, h);
-      ctx.fillStyle = '#94a3b8';
-      ctx.font = 'bold 11px sans-serif';
-      ctx.fillText(titulo, x + 10, y + 18);
+        const alvo = ag.status === 'trabalhando' ? destinosTrabalho[id] : destinosCopa[id];
+        p.x += (alvo.x - p.x) * 0.08;
+        p.y += (alvo.y - p.y) * 0.08;
 
-      // Desenha mesa de trabalho se não for copa/produção
-      if (!titulo.includes('COPA') && !titulo.includes('PRODUÇÃO')) {
-        ctx.fillStyle = '#713f12';
-        ctx.fillRect(x + 95, y + 105, 80, 40);
-        // Monitor
-        ctx.fillStyle = '#0f172a';
-        ctx.fillRect(x + 120, y + 112, 30, 16);
-      }
-    }
-
-    // Atualiza movimento e desenha cada bonequinho
-    function atualizarEDesenharAgentes() {
-      Object.values(agentesVisuais).forEach((ag, index) => {
-        if (ag.status === 'trabalhando' || ag.status === 'aguardando') {
-          ag.alvoX = ag.mesa.x;
-          ag.alvoY = ag.mesa.y;
-        } else {
-          // Modo Idle: passeia pela copa, lounge ou impressoras 3D
-          ag.trocaIdleTimer++;
-          if (ag.trocaIdleTimer > 300) {
-            ag.trocaIdleTimer = 0;
-            const destino = pontosIdle[(index + Math.floor(Math.random() * pontosIdle.length)) % pontosIdle.length];
-            ag.alvoX = destino.x + (index * 22);
-            ag.alvoY = destino.y;
-          }
-        }
-
-        // Movimento suave (caminhada)
-        const dx = ag.alvoX - ag.x;
-        const dy = ag.alvoY - ag.y;
-        const dist = Math.hypot(dx, dy);
-        let andando = false;
-        if (dist > 2) {
-          ag.x += (dx / dist) * 1.6;
-          ag.y += (dy / dist) * 1.6;
-          andando = true;
-        }
-
-        const pulo = andando ? Math.abs(Math.sin(frame * 0.25)) * 4 : (ag.status === 'trabalhando' ? Math.sin(frame * 0.3) * 1.5 : 0);
-
-        // Sombra
-        ctx.fillStyle = 'rgba(0,0,0,0.4)';
-        ctx.beginPath();
-        ctx.ellipse(ag.x, ag.y + 18, 12, 5, 0, 0, Math.PI * 2);
-        ctx.fill();
-
-        // Corpo (Pixel style)
-        ctx.fillStyle = ag.cor;
-        ctx.fillRect(ag.x - 10, ag.y - 6 - pulo, 20, 22);
-
-        // Cabeça
-        ctx.fillStyle = '#fde68a';
-        ctx.fillRect(ag.x - 9, ag.y - 22 - pulo, 18, 16);
-
-        // Cabelo
-        ctx.fillStyle = ag.cabelo;
-        ctx.fillRect(ag.x - 9, ag.y - 25 - pulo, 18, 6);
-
-        // Destaque se selecionado
-        if (agenteSelecionado === ag.id) {
+        // Seleção
+        if (agenteSelecionado === id) {
           ctx.strokeStyle = '#38bdf8';
           ctx.lineWidth = 2;
-          ctx.strokeRect(ag.x - 15, ag.y - 30, 30, 52);
+          ctx.strokeRect(p.x - 16, p.y - 24, 32, 48);
         }
 
-        // Crachá / Nome
+        // Cabeça e corpo pixel
+        ctx.fillStyle = '#fde68a';
+        ctx.fillRect(p.x - 8, p.y - 18, 16, 14);
+        ctx.fillStyle = p.cor;
+        ctx.fillRect(p.x - 10, p.y - 4, 20, 22);
+
+        // Nome
         ctx.fillStyle = '#f8fafc';
         ctx.font = 'bold 11px sans-serif';
         ctx.textAlign = 'center';
-        ctx.fillText(ag.nome, ag.x, ag.y + 32);
+        ctx.fillText(ag.nome, p.x, p.y + 32);
 
-        // Balão de Status acima da cabeça
+        // Badge Trabalhando
         if (ag.status === 'trabalhando') {
-          desenharBalao(ag.x, ag.y - 36 - pulo, '⚡ Trabalhando...', '#065f46', '#34d399');
-        } else if (ag.status === 'aguardando') {
-          desenharBalao(ag.x, ag.y - 36 - pulo, '❗ Precisa de você', '#92400e', '#fbbf24');
+          ctx.fillStyle = '#065f46';
+          ctx.fillRect(p.x - 42, p.y - 42, 84, 18);
+          ctx.strokeStyle = '#10b981';
+          ctx.strokeRect(p.x - 42, p.y - 42, 84, 18);
+          ctx.fillStyle = '#ecfdf5';
+          ctx.font = 'bold 10px sans-serif';
+          ctx.fillText('⚡ Trabalhando...', p.x, p.y - 30);
+        }
+
+        // Balão de fala rápido (exibe por 8 segundos)
+        if (ag.falaRapida && Date.now() - ag.falaTimestamp < 8000) {
+          const texto = ag.falaRapida.length > 34 ? ag.falaRapida.slice(0, 34) + '...' : ag.falaRapida;
+          const largura = Math.max(110, texto.length * 6.2);
+          const bx = Math.min(Math.max(p.x - largura / 2, 10), canvas.width - largura - 10);
+          const by = p.y - 68;
+
+          ctx.fillStyle = '#f8fafc';
+          ctx.fillRect(bx, by, largura, 22);
+          ctx.strokeStyle = '#0f172a';
+          ctx.lineWidth = 1.5;
+          ctx.strokeRect(bx, by, largura, 22);
+
+          ctx.fillStyle = '#0f172a';
+          ctx.font = 'bold 10.5px sans-serif';
+          ctx.fillText(texto, bx + largura / 2, by + 14);
         }
         ctx.textAlign = 'left';
       });
+
+      requestAnimationFrame(desenhar);
     }
 
-    function desenharBalao(x, y, texto, bg, fg) {
-      ctx.font = 'bold 10px sans-serif';
-      const w = ctx.measureText(texto).width + 14;
-      ctx.fillStyle = bg;
-      ctx.fillRect(x - w / 2, y - 14, w, 18);
-      ctx.strokeStyle = fg;
-      ctx.strokeRect(x - w / 2, y - 14, w, 18);
-      ctx.fillStyle = fg;
-      ctx.fillText(texto, x, y - 2);
-    }
-
-    // Clique no bonequinho abre a ficha dele
     canvas.addEventListener('click', (e) => {
       const rect = canvas.getBoundingClientRect();
-      const scaleX = canvas.width / rect.width;
-      const scaleY = canvas.height / rect.height;
-      const clickX = (e.clientX - rect.left) * scaleX;
-      const clickY = (e.clientY - rect.top) * scaleY;
+      const mx = e.clientX - rect.left;
+      const my = e.clientY - rect.top;
 
-      let achou = null;
-      Object.values(agentesVisuais).forEach(ag => {
-        if (Math.hypot(clickX - ag.x, clickY - ag.y) < 30) achou = ag;
+      Object.keys(posicoes).forEach(id => {
+        const p = posicoes[id];
+        if (Math.abs(mx - p.x) < 22 && Math.abs(my - p.y) < 30) {
+          agenteSelecionado = id;
+          renderDetalhesAgente();
+        }
       });
-
-      if (achou) {
-        agenteSelecionado = achou.id;
-        mostrarFicha(achou);
-      }
     });
 
-    function mostrarFicha(ag) {
-      const box = document.getElementById('ficha-agente');
-      box.classList.add('ativa');
-      document.getElementById('f-nome').innerText = `${ag.nome} — Detalhes`;
-      document.getElementById('f-cargo').innerText = ag.cargo;
-      const st = document.getElementById('f-status');
-      st.innerText = ag.status.toUpperCase();
-      st.className = 'status-pill st-' + ag.status;
-      document.getElementById('f-tarefa').innerText = ag.tarefaAtual;
-      document.getElementById('f-entrega').innerText = ag.ultimaEntrega;
-      document.getElementById('f-hist').innerHTML = ag.historico.map(h => `<li>${h}</li>`).join('');
+    function renderDetalhesAgente() {
+      if (!agenteSelecionado || !estado.agentes[agenteSelecionado]) return;
+      const ag = estado.agentes[agenteSelecionado];
+      document.getElementById('detalhes-agente').innerHTML = `
+        <h3>${ag.nome} — ${ag.cargo}</h3>
+        <div style="font-size:12px; margin-bottom:6px; color:${ag.status === 'trabalhando' ? '#34d399' : '#94a3b8'}; font-weight:700;">
+          Status: ${ag.status.toUpperCase()}
+        </div>
+        <div style="font-size:12.5px; color:#cbd5e1; margin-bottom:8px;">
+          <b>Atual:</b> ${ag.tarefaAtual}
+        </div>
+        <button class="btn-act" style="width:100%;" onclick="abrirCentralEntregas('${ag.id}')">
+          📂 Ver Entregas de ${ag.nome}
+        </button>
+      `;
     }
 
-    async function enviarComando() {
-      const input = document.getElementById('cmd-input');
-      const dest = document.getElementById('destinatario').value;
-      const texto = input.value.trim();
-      if (!texto) return;
-      input.value = '';
+    async function atualizarEstado() {
+      try {
+        const res = await fetch('/api/estado');
+        estado = await res.json();
 
-      await fetch('/api/comando', {
+        document.getElementById('badge-entregas').textContent = estado.naoLidas || 0;
+
+        const feed = document.getElementById('feed-list');
+        feed.innerHTML = estado.logs.map(linha => {
+          const match = linha.match(/^(\[\d{2}:\d{2}\])\s*(.*)$/);
+          const temDossie = linha.includes('[Dossiê #');
+          const clickAttr = temDossie ? `onclick="abrirCentralEntregas()"` : '';
+          if (match) {
+            return `<div class="log-item ${temDossie ? 'clickable' : ''}" ${clickAttr}>
+              <span class="log-time">${match[1]}</span> ${escapeHtml(match[2])}
+            </div>`;
+          }
+          return `<div class="log-item">${escapeHtml(linha)}</div>`;
+        }).join('');
+
+        renderDetalhesAgente();
+      } catch (e) {}
+    }
+
+    async function enviarOrdem() {
+      const input = document.getElementById('mensagem');
+      const destinatario = document.getElementById('destinatario').value;
+      const mensagem = input.value.trim();
+      if (!mensagem) return;
+
+      input.value = '';
+      await fetch('/api/ordem', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ destinatario: dest, texto })
+        body: JSON.stringify({ destinatario, mensagem })
       });
-      sincronizar();
+      atualizarEstado();
     }
 
-    document.getElementById('cmd-input').addEventListener('keypress', (e) => {
-      if (e.key === 'Enter') enviarComando();
-    });
+    async function abrirCentralEntregas(filtroAgente = 'todos') {
+      document.getElementById('modal-entregas').classList.add('open');
+      const res = await fetch('/api/entregas');
+      const data = await res.json();
+      listaEntregasCache = data.entregas || [];
 
-    function loop() {
-      frame++;
-      desenharPlanta();
-      atualizarEDesenharAgentes();
-      requestAnimationFrame(loop);
+      await fetch('/api/entregas/lidas', { method: 'POST' });
+      document.getElementById('badge-entregas').textContent = '0';
+
+      filtroAtual = filtroAgente;
+      document.querySelectorAll('.filter-btn').forEach(btn => {
+        btn.classList.toggle('active', btn.textContent.toLowerCase().includes(filtroAgente) || (filtroAgente === 'todos' && btn.textContent === 'Todas'));
+      });
+      renderEntregas();
     }
 
-    sincronizar();
-    setInterval(sincronizar, 2000);
-    loop();
+    function fecharCentralEntregas() {
+      document.getElementById('modal-entregas').classList.remove('open');
+    }
+
+    function filtrarEntregas(agente, btn) {
+      filtroAtual = agente;
+      document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      renderEntregas();
+    }
+
+    function renderEntregas() {
+      const container = document.getElementById('lista-entregas');
+      const filtradas = filtroAtual === 'todos'
+        ? listaEntregasCache
+        : listaEntregasCache.filter(e => e.agente === filtroAtual);
+
+      if (!filtradas.length) {
+        container.innerHTML = `<p style="color:#94a3b8; text-align:center; padding:30px;">Nenhuma entrega documentada nesta categoria ainda.</p>`;
+        return;
+      }
+
+      container.innerHTML = filtradas.map(doc => `
+        <div class="doc-card ${doc.agente}">
+          <div class="doc-top">
+            <div class="doc-meta">
+              <div class="doc-title">#${doc.id} — ${escapeHtml(doc.titulo)}</div>
+              <div class="doc-sub">Responsável: <b>${escapeHtml(doc.agenteNome)}</b> (${escapeHtml(doc.cargo)}) • ${escapeHtml(doc.dataHora)}</div>
+            </div>
+            <div class="doc-actions">
+              <button class="btn-act" onclick="copiarDocumento(${doc.id}, this)">📋 Copiar Texto</button>
+              <button class="btn-act" onclick="baixarDocumento(${doc.id})">⬇️ Baixar .TXT</button>
+              ${doc.imagemUrl ? `<a class="btn-act" href="${doc.imagemUrl}" download="lupsprint-entrega-${doc.id}.png" target="_blank" style="text-decoration:none;">🖼️ Baixar Imagem</a>` : ''}
+            </div>
+          </div>
+          <div class="doc-content">${escapeHtml(doc.conteudo)}</div>
+          ${doc.imagemUrl ? `<img class="doc-img" src="${doc.imagemUrl}" onclick="window.open('${doc.imagemUrl}', '_blank')" alt="Anexo da entrega" />` : ''}
+        </div>
+      `).join('');
+    }
+
+    function copiarDocumento(id, btn) {
+      const doc = listaEntregasCache.find(d => d.id === id);
+      if (!doc) return;
+      navigator.clipboard.writeText(doc.conteudo);
+      const original = btn.textContent;
+      btn.textContent = '✅ Copiado!';
+      btn.classList.add('copied');
+      setTimeout(() => {
+        btn.textContent = original;
+        btn.classList.remove('copied');
+      }, 2000);
+    }
+
+    function baixarDocumento(id) {
+      const doc = listaEntregasCache.find(d => d.id === id);
+      if (!doc) return;
+      const cabecalho = `LUPSPRINT 3D — DOCUMENTAÇÃO OFICIAL\nEntrega: #${doc.id} — ${doc.titulo}\nResponsável: ${doc.agenteNome} (${doc.cargo})\nData: ${doc.dataHora}\n${'='.repeat(45)}\n\n`;
+      const blob = new Blob([cabecalho + doc.conteudo], { type: 'text/plain;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `LupsPrint3D_Entrega_${doc.id}_${doc.agente}.txt`;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function escapeHtml(str) {
+      return String(str || '').replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+    }
+
+    setInterval(atualizarEstado, 2000);
+    atualizarEstado();
+    desenhar();
   </script>
 </body>
 </html>

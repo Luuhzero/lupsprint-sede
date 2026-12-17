@@ -218,6 +218,13 @@ const renderPos = {
   leo:   { x: 690, y: 230, dir: -1 }
 };
 
+// Posições de trabalho (mesas) e descanso (copa) de cada agente
+const AGENT_POS = {
+  maine: { workPos: { x: 250, y: 175 }, idlePos: { x: 580, y: 470 } },
+  nami:  { workPos: { x: 470, y: 175 }, idlePos: { x: 670, y: 470 } },
+  leo:   { workPos: { x: 690, y: 175 }, idlePos: { x: 760, y: 470 } }
+};
+
 // ==========================================
 // HELPERS BASE
 // ==========================================
@@ -715,17 +722,43 @@ function renderDeliveries() {
 
 async function fetchState() {
   try {
-    const res = await fetch('/api/state');
-    const data = await res.json();
-    agents = data.agents;
-    deliveries = data.deliveries || [];
+    const [resEstado, resEntregas] = await Promise.all([
+      fetch('/api/estado'),
+      fetch('/api/entregas')
+    ]);
+    if (!resEstado.ok || !resEntregas.ok) throw new Error('Falha na API');
+    const data = await resEstado.json();
+    const dataEntregas = await resEntregas.json();
+
+    // Adapta os agentes do servidor ao formato usado pelo canvas
+    const novos = {};
+    Object.entries(data.agentes || {}).forEach(([id, ag]) => {
+      const pos = AGENT_POS[id] || AGENT_POS.maine;
+      novos[id] = {
+        ...ag,
+        status: ag.status === 'trabalhando' || ag.status === 'working' ? 'working' : 'idle',
+        workPos: pos.workPos,
+        idlePos: pos.idlePos
+      };
+    });
+    agents = novos;
+
+    deliveries = (dataEntregas.entregas || []).map(e => ({
+      ...e,
+      agente: e.agenteNome || e.agente,
+      hora: e.dataHora || ''
+    }));
 
     document.getElementById('deliveryCount').textContent = deliveries.length;
 
+    // Logs chegam como "[hh:mm] texto"
     const feedEl = document.getElementById('feed');
-    feedEl.innerHTML = data.feed.map(item =>
-      `<div class="feed-item"><time>[${item.time}]</time>${item.text}</div>`
-    ).join('');
+    feedEl.innerHTML = (data.logs || []).map(linha => {
+      const m = /^\[([^\]]*)\]\s*(.*)$/.exec(linha);
+      const time = m ? m[1] : '';
+      const text = (m ? m[2] : linha).replace(/</g, '&lt;');
+      return `<div class="feed-item"><time>[${time}]</time>${text}</div>`;
+    }).join('');
 
     updateSidebar();
     document.getElementById('connStatus').textContent = '● Online';
@@ -744,10 +777,10 @@ document.getElementById('cmdForm').addEventListener('submit', async (e) => {
   if (!message) return;
 
   input.value = '';
-  await fetch('/api/command', {
+  await fetch('/api/ordem', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ target, message })
+    body: JSON.stringify({ destinatario: target, mensagem: message })
   });
   fetchState();
 });
